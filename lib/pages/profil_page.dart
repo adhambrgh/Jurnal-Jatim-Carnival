@@ -461,8 +461,11 @@ class _ProfilePageState extends State<ProfilePage>
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(width: 90),
-                    GestureDetector(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
                       onTap: _openEditProfile,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -481,6 +484,8 @@ class _ProfilePageState extends State<ProfilePage>
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
+                    ),
                       ),
                     ),
                   ],
@@ -1918,66 +1923,17 @@ class _PostDetailFromFirestoreState extends State<PostDetailFromFirestore> {
                     widget.postData['videoUrls'] ?? [],
                   );
 
-                  final imageUrls = List<String>.from(
-                    widget.postData['imageUrls'] ?? [],
-                  );
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 0),
-                    child: ClipRRect(
-                      child: AspectRatio(
-                        aspectRatio: 3 / 4,
-                        child: Container(
-                          width: double.infinity,
-                          color: const Color(0xFF2D3561).withOpacity(0.08),
-
-                          child: Builder(
-                            builder: (context) {
-                              // VIDEO
-                              if (videoUrls.isNotEmpty) {
-                                return _VideoPost(videoBase64: videoUrls.first);
-                              }
-
-                              // IMAGE
-                              if (imageUrls.isNotEmpty) {
-                                final imageUrl = imageUrls.first;
-
-                                // BASE64 IMAGE
-                                if (imageUrl.startsWith('data:image')) {
-                                  return Image.memory(
-                                    base64Decode(imageUrl.split(',').last),
-                                    fit: BoxFit.contain,
-                                  );
-                                }
-
-                                // NETWORK IMAGE
-                                if (imageUrl.startsWith('http')) {
-                                  return Image.network(
-                                    imageUrl,
-                                    fit: BoxFit.contain,
-                                  );
-                                }
-
-                                // ASSET IMAGE
-                                return Image.asset(
-                                  imageUrl,
-                                  fit: BoxFit.contain,
-                                );
-                              }
-
-                              // EMPTY
-                              return const Center(
-                                child: Icon(
-                                  Icons.image_not_supported,
-                                  size: 50,
-                                  color: Colors.grey,
-                                ),
-                              );
-                            },
-                          ),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (videoUrls.isNotEmpty)
+                        _VideoPost(videoBase64: videoUrls.first)
+                      else
+                        Image.memory(
+                          base64Decode(imageUrls.first.split(',').last),
+                          fit: BoxFit.fitWidth,
                         ),
-                      ),
-                    ),
+                    ],
                   );
                 }
 
@@ -1987,102 +1943,84 @@ class _PostDetailFromFirestoreState extends State<PostDetailFromFirestore> {
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 0),
                       child: ClipRRect(
-                        child: AspectRatio(
-                          aspectRatio: 3 / 4,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              PageView.builder(
-                                controller: _imagePageController,
-                                itemCount: imageUrls.length,
-                                onPageChanged: (i) =>
-                                    setLocal(() => _currentImagePage = i),
-                                itemBuilder: (context, index) {
-                                  final url = imageUrls[index];
-                                  return url.startsWith('data:image')
-                                      ? Image.memory(
-                                          base64Decode(url.split(',').last),
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) =>
-                                              Container(
-                                                color: Colors.grey.shade300,
-                                                child: const Icon(
-                                                  Icons.broken_image,
-                                                  size: 10,
-                                                ),
-                                              ),
-                                        )
-                                      : Image.asset(
-                                          url.isNotEmpty
-                                              ? url
-                                              : 'assets/images/logowebku.png',
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) =>
-                                              Container(
-                                                color: Colors.grey.shade300,
-                                                child: const Icon(
-                                                  Icons.broken_image,
-                                                  size: 10,
-                                                ),
-                                              ),
-                                        );
-                                },
-                              ),
+                        child: Stack(
+                          children: [
+                            PageView.builder(
+                              controller: _imagePageController,
+                              itemCount: imageUrls.length,
+                              onPageChanged: (i) =>
+                                  setLocal(() => _currentImagePage = i),
+                              itemBuilder: (context, index) {
+                                final url = imageUrls[index];
+                                return url.startsWith('data:image')
+                                    ? Image.memory(
+                                        base64Decode(url.split(',').last),
+                                        fit: BoxFit.fitWidth,
+                                        width: double.infinity,
+                                      )
+                                    : Image.asset(
+                                        url.isNotEmpty
+                                            ? url
+                                            : 'assets/images/logowebku.png',
+                                        fit: BoxFit.fitWidth,
+                                        width: double.infinity,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Icon(Icons.broken_image),
+                                      );
+                              },
+                            ),
 
-                              // Counter
-                              Positioned(
-                                top: 10,
-                                right: 10,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
+                            // Counter
+                            Positioned(
+                              top: 10,
+                              right: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.5),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '${_currentImagePage + 1}/${imageUrls.length}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.5),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    '${_currentImagePage + 1}/${imageUrls.length}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+
+                            // Dot indicator
+                            Positioned(
+                              bottom: 12,
+                              left: 0,
+                              right: 0,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: List.generate(
+                                  imageUrls.length,
+                                  (i) => AnimatedContainer(
+                                    duration: const Duration(milliseconds: 300),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    width: _currentImagePage == i ? 16 : 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: _currentImagePage == i
+                                          ? Colors.white
+                                          : Colors.white54,
+                                      borderRadius: BorderRadius.circular(3),
                                     ),
                                   ),
                                 ),
                               ),
-
-                              // Dot indicator
-                              Positioned(
-                                bottom: 12,
-                                left: 0,
-                                right: 0,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: List.generate(
-                                    imageUrls.length,
-                                    (i) => AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 300,
-                                      ),
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 3,
-                                      ),
-                                      width: _currentImagePage == i ? 16 : 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        color: _currentImagePage == i
-                                            ? Colors.white
-                                            : Colors.white54,
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -2335,3 +2273,4 @@ class _PostDetailFromFirestoreState extends State<PostDetailFromFirestore> {
     );
   }
 }
+

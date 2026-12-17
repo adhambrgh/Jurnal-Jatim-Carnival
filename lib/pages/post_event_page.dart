@@ -155,6 +155,16 @@ class _PostEventPageState extends State<PostEventPage> {
         if (item.isVideo) {
           final bytes = await item.file.readAsBytes();
 
+          // Gabung base64 (~1.33x) harus < 1MB batas dokumen Firestore
+          if (bytes.length > 700000) {
+            _showSnackbar(
+              'Video terlalu besar (maks ~700KB). Pilih video lain',
+              Icons.warning_amber_rounded,
+            );
+            setState(() => _isLoading = false);
+            return;
+          }
+
           final base64Str = base64Encode(bytes);
 
           mediaList.add({

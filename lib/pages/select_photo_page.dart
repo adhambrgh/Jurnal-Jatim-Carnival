@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:video_player/video_player.dart';
 import 'package:jurnal_jatim_carnival/pages/post_event_page.dart';
 import 'dart:typed_data';
-import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:fc_native_video_thumbnail/fc_native_video_thumbnail.dart';
 
 class MediaItem {
   final File file;
@@ -224,9 +224,10 @@ class _SelectPhotoPageState extends State<SelectPhotoPage> {
     final item = _mediaItems[index];
     if (!item.isVideo) return;
 
-    final thumbnail = await VideoThumbnail.thumbnailData(
-      video: item.file.path,
-      imageFormat: ImageFormat.JPEG,
+    final thumbnail = await FcNativeVideoThumbnail().saveThumbnailToBytes(
+      srcFile: item.file.path,
+      width: 300,
+      height: 300,
       quality: 75,
     );
 

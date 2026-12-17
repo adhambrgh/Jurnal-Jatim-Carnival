@@ -275,40 +275,36 @@ class _EventCardSmallState extends State<EventCardSmall> {
     if (urls.length == 1) {
       final targetUrl = urls.first;
 
-      return AspectRatio(
-        aspectRatio: 3 / 4,
-        child: Container(
-          width: double.infinity,
-          color: const Color(0xFF2D3561).withOpacity(0.08),
-          child: Builder(
-            builder: (context) {
-              // IMAGE BASE64 (Sering digunakan saat upload dari admin web lokal)
-              if (targetUrl.startsWith('data:image')) {
-                return Image.memory(
-                  base64Decode(targetUrl.split(',').last),
-                  fit: BoxFit.contain,
-                );
-              }
+      return Builder(
+        builder: (context) {
+          // IMAGE BASE64 (Sering digunakan saat upload dari admin web lokal)
+          if (targetUrl.startsWith('data:image')) {
+            return Image.memory(
+              base64Decode(targetUrl.split(',').last),
+              fit: BoxFit.fitWidth,
+              width: double.infinity,
+            );
+          }
 
-              // NETWORK IMAGE (Jika upload admin masuk ke Firebase Storage)
-              if (targetUrl.startsWith('http://') ||
-                  targetUrl.startsWith('https://')) {
-                return Image.network(
-                  targetUrl,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
-                );
-              }
+          // NETWORK IMAGE (Jika upload admin masuk ke Firebase Storage)
+          if (targetUrl.startsWith('http://') ||
+              targetUrl.startsWith('https://')) {
+            return Image.network(
+              targetUrl,
+              fit: BoxFit.fitWidth,
+              width: double.infinity,
+              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+            );
+          }
 
-              // ASSET IMAGE (Data lokal bawaan)
-              return Image.asset(
-                targetUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
-              );
-            },
-          ),
-        ),
+          // ASSET IMAGE (Data lokal bawaan)
+          return Image.asset(
+            targetUrl,
+            fit: BoxFit.fitWidth,
+            width: double.infinity,
+            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+          );
+        },
       );
     }
 
@@ -493,44 +489,79 @@ class _ImageCarousel extends StatefulWidget {
 class _ImageCarouselState extends State<_ImageCarousel> {
   int _current = 0;
   final PageController _controller = PageController();
+  double? _aspect;
+
+  ImageProvider _provider(String url) {
+    if (url.startsWith('data:image')) {
+      return MemoryImage(base64Decode(url.split(',').last));
+    }
+    if (url.startsWith('http')) return NetworkImage(url);
+    return AssetImage(url);
+  }
+
+  void _measure(String url) {
+    if (_aspect != null) return;
+    final stream = _provider(url).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener l;
+    l = ImageStreamListener((info, _) {
+      stream.removeListener(l);
+      if (!mounted) return;
+      final a = info.image.width / info.image.height;
+      if (a > 0 && a.isFinite) setState(() => _aspect = a);
+    }, onError: (_, __) => stream.removeListener(l));
+    stream.addListener(l);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 600, minHeight: 400),
-      child: Stack(
-        children: [
-          PageView.builder(
-            controller: _controller,
-            itemCount: widget.imageUrls.length,
+    _measure(widget.imageUrls[_current]);
+    final aspect = _aspect ?? 4 / 3;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: MediaQuery.of(context).size.width / aspect,
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: _controller,
+                itemCount: widget.imageUrls.length,
             onPageChanged: (i) {
-              setState(() => _current = i);
+              setState(() {
+                _current = i;
+                _aspect = null;
+              });
             },
             itemBuilder: (context, index) {
               final imageUrl = widget.imageUrls[index];
 
-              return Container(
+              // BASE64 IMAGE
+              if (imageUrl.startsWith('data:image')) {
+                return Image.memory(
+                  base64Decode(imageUrl.split(',').last),
+                  fit: BoxFit.fitWidth,
+                  width: double.infinity,
+                  alignment: Alignment.topCenter,
+                );
+              }
+
+              // NETWORK IMAGE
+              if (imageUrl.startsWith('http')) {
+                return Image.network(
+                  imageUrl,
+                  fit: BoxFit.fitWidth,
+                  width: double.infinity,
+                  alignment: Alignment.topCenter,
+                );
+              }
+
+              // ASSET IMAGE
+              return Image.asset(
+                imageUrl,
+                fit: BoxFit.fitWidth,
                 width: double.infinity,
-                color: const Color(0xFF2D3561).withOpacity(0.08),
-                child: Builder(
-                  builder: (context) {
-                    // BASE64 IMAGE
-                    if (imageUrl.startsWith('data:image')) {
-                      return Image.memory(
-                        base64Decode(imageUrl.split(',').last),
-                        fit: BoxFit.contain,
-                      );
-                    }
-
-                    // NETWORK IMAGE
-                    if (imageUrl.startsWith('http')) {
-                      return Image.network(imageUrl, fit: BoxFit.contain);
-                    }
-
-                    // ASSET IMAGE
-                    return Image.asset(imageUrl, fit: BoxFit.contain);
-                  },
-                ),
+                alignment: Alignment.topCenter,
               );
             },
           ),
@@ -582,8 +613,10 @@ class _ImageCarouselState extends State<_ImageCarousel> {
                 }),
               ),
             ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
